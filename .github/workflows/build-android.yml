@@ -24,9 +24,6 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
-
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
@@ -38,7 +35,14 @@ jobs:
       - name: Unpack Android project
         run: |
           mkdir android-project
-          unzip rimbun-android-source.zip -d android-project
+          python3 - <<'PY'
+          from zipfile import ZipFile
+
+          with ZipFile("rimbun-android-source.zip") as source, ZipFile("android-source.zip", "w") as normalized:
+              for entry in source.infolist():
+                  normalized.writestr(entry.filename.replace("\\", "/"), source.read(entry))
+          PY
+          unzip android-source.zip -d android-project
 
       - name: Build APK
         run: gradle -p android-project :app:assembleDebug --no-daemon
